@@ -78,6 +78,13 @@
       "seed": 998269,
       "algorithm": "nightCoast",
       "file": "night-coast.wav"
+    },
+    {
+      "id": "rainforest",
+      "label": "Rainforest",
+      "seed": 614821,
+      "algorithm": "rainforest",
+      "file": "rainforest.wav"
     }
   ]
 }

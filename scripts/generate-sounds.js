@@ -18,6 +18,7 @@ const definitions = [
   { id: 'heavy-rain', seed: 864233, kind: 'heavyRain', label: 'Heavy Rain' },
   { id: 'fireplace', seed: 235877, kind: 'fireplace', label: 'Fireplace' },
   { id: 'night-coast', seed: 998269, kind: 'nightCoast', label: 'Night Coast' },
+  { id: 'rainforest', seed: 614821, kind: 'rainforest', label: 'Rainforest' },
 ];
 
 function rng(seed) {
@@ -55,9 +56,11 @@ function noise(count, random) {
 
 function synthesize(definition) {
   const count = SAMPLE_RATE * DURATION_SECONDS;
+  const fade = Math.floor(CROSSFADE_SECONDS * SAMPLE_RATE);
+  const totalCount = count + fade;
   const random = rng(definition.seed);
-  const raw = noise(count, random);
-  let out = new Float64Array(count);
+  const raw = noise(totalCount, random);
+  let out = new Float64Array(totalCount);
 
   switch (definition.kind) {
     case 'white':
@@ -66,12 +69,12 @@ function synthesize(definition) {
     case 'pink': {
       const a = lowpass(raw, 0.045);
       const b = lowpass(raw, 0.008);
-      for (let i = 0; i < count; i++) out[i] = raw[i] * 0.2 + a[i] * 1.7 + b[i] * 2.2;
+      for (let i = 0; i < totalCount; i++) out[i] = raw[i] * 0.2 + a[i] * 1.7 + b[i] * 2.2;
       break;
     }
     case 'brown': {
       let value = 0;
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < totalCount; i++) {
         value = value * 0.995 + raw[i] * 0.035;
         out[i] = value;
       }
@@ -80,83 +83,101 @@ function synthesize(definition) {
     case 'green': {
       const body = lowpass(raw, 0.025);
       const air = highpass(raw, 0.18);
-      for (let i = 0; i < count; i++) out[i] = body[i] * 2.5 + air[i] * 0.12;
+      for (let i = 0; i < totalCount; i++) out[i] = body[i] * 2.5 + air[i] * 0.12;
       break;
     }
     case 'lowFan': {
       const bed = lowpass(raw, 0.018);
-      for (let i = 0; i < count; i++) {
-        const t = i / SAMPLE_RATE;
-        out[i] = bed[i] * 2.2 + Math.sin(t * Math.PI * 2 * 58) * 0.2 + Math.sin(t * Math.PI * 2 * 116) * 0.08;
-      }
+      for (let i = 0; i < totalCount; i++) out[i] = bed[i] * 2.2;
       break;
     }
     case 'boxFan': {
       const bed = lowpass(raw, 0.07);
-      for (let i = 0; i < count; i++) {
-        const t = i / SAMPLE_RATE;
-        const pulse = 0.76 + 0.24 * Math.sin(t * Math.PI * 2 * 2.5);
-        out[i] = bed[i] * 1.6 + raw[i] * 0.13 + Math.sin(t * Math.PI * 2 * 92) * 0.11 * pulse;
-      }
+      for (let i = 0; i < totalCount; i++) out[i] = bed[i] * 1.6 + raw[i] * 0.12;
       break;
     }
     case 'softRain':
     case 'heavyRain': {
       const intensity = definition.kind === 'heavyRain' ? 1 : 0.45;
       const bed = highpass(raw, 0.025);
-      for (let i = 0; i < count; i++) {
-        const drop = random() > 1 - 0.003 * intensity ? (random() * 2 - 1) * 1.8 : 0;
-        out[i] = bed[i] * (0.22 + intensity * 0.22) + drop;
+      for (let i = 0; i < totalCount; i++) {
+        const drop = random() > 1 - 0.01 * intensity ? (random() * 2 - 1) * 0.55 : 0;
+        out[i] = bed[i] * (0.24 + intensity * 0.24) + Math.tanh(drop);
       }
-      out = lowpass(out, definition.kind === 'heavyRain' ? 0.38 : 0.24);
+      out = lowpass(out, definition.kind === 'heavyRain' ? 0.34 : 0.22);
       break;
     }
     case 'fireplace': {
       const warmth = lowpass(raw, 0.02);
+      const embers = new Float64Array(totalCount);
       let crackle = 0;
-      for (let i = 0; i < count; i++) {
-        if (random() > 0.99935) crackle = (random() * 2 - 1) * 2.3;
-        crackle *= 0.91;
-        out[i] = warmth[i] * 1.8 + crackle;
+      for (let i = 0; i < totalCount; i++) {
+        if (random() > 0.9985) crackle = (random() * 2 - 1) * 0.65;
+        crackle *= 0.89;
+        embers[i] = Math.tanh(crackle);
       }
+      const smoothEmbers = lowpass(embers, 0.45);
+      for (let i = 0; i < totalCount; i++) out[i] = warmth[i] * 1.85 + smoothEmbers[i] * 0.45;
       break;
     }
     case 'nightCoast': {
       const surf = lowpass(raw, 0.012);
-      const wind = lowpass(noise(count, random), 0.004);
-      for (let i = 0; i < count; i++) {
+      const wind = lowpass(noise(totalCount, random), 0.004);
+      for (let i = 0; i < totalCount; i++) {
         const t = i / SAMPLE_RATE;
-        const swell = 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 6));
+        const swell = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 12 + 0.5 * Math.sin(t * Math.PI * 2 / 24)));
         out[i] = surf[i] * 2.9 * swell + wind[i] * 2.1;
+      }
+      break;
+    }
+    case 'rainforest': {
+      // Continuous foliage/mist texture with zero birds, frogs, crickets, or thunderclaps.
+      const raw2 = noise(totalCount, random);
+      const raw3 = noise(totalCount, random);
+      const canopy = lowpass(highpass(raw, 0.03), 0.30);
+      const breeze = lowpass(raw2, 0.026);
+      const dripsRaw = new Float64Array(totalCount);
+      for (let i = 0; i < totalCount; i++) {
+        dripsRaw[i] = random() > 0.994 ? (random() * 2 - 1) * 0.32 : 0;
+      }
+      const drips = lowpass(dripsRaw, 0.28);
+      const moss = lowpass(raw3, 0.008);
+      for (let i = 0; i < totalCount; i++) {
+        const t = i / SAMPLE_RATE;
+        const drift = 0.84 + 0.16 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 24 + 0.45 * Math.sin(t * Math.PI * 2 / 12)));
+        out[i] = canopy[i] * 0.55 + breeze[i] * drift * 1.85 + Math.tanh(drips[i]) + moss[i] * 1.4;
       }
       break;
     }
   }
 
-  const fade = Math.floor(CROSSFADE_SECONDS * SAMPLE_RATE);
+  // True equal-power overlap-add crossfade: fold the extra 2s tail onto the first 2s
+  // with cos/sin weights so RMS stays flat and sample[count - 1] flows seamlessly into sample[0].
+  const loop = new Float64Array(count);
+  for (let i = 0; i < count; i++) loop[i] = out[i];
   for (let i = 0; i < fade; i++) {
-    const t = i / (fade - 1);
-    const a = Math.cos(t * Math.PI * 0.5) ** 2;
-    const b = Math.sin(t * Math.PI * 0.5) ** 2;
-    const blended = out[i] * a + out[count - fade + i] * b;
-    out[i] = blended;
-    out[count - fade + i] = blended;
+    const t = i / fade;
+    loop[i] = out[count + i] * Math.cos(t * Math.PI * 0.5) + out[i] * Math.sin(t * Math.PI * 0.5);
   }
 
-  // A tiny symmetric zero crossing guarantees a click-free sample boundary
-  // after encoding while remaining imperceptible inside the two-second blend.
-  const seam = 256;
-  for (let i = 0; i < seam; i++) {
-    const gain = Math.sin((i / (seam - 1)) * Math.PI * 0.5);
-    out[i] *= gain;
-    out[count - 1 - i] *= gain;
+  // Add integer-cycle motor hum tones after crossfading so there is zero coherent ripple at the seam.
+  if (definition.kind === 'lowFan') {
+    for (let i = 0; i < count; i++) {
+      const t = i / SAMPLE_RATE;
+      loop[i] += Math.sin(t * Math.PI * 2 * 58) * 0.16 + Math.sin(t * Math.PI * 2 * 116) * 0.06;
+    }
+  } else if (definition.kind === 'boxFan') {
+    for (let i = 0; i < count; i++) {
+      const t = i / SAMPLE_RATE;
+      loop[i] += Math.sin(t * Math.PI * 2 * 92) * 0.08;
+    }
   }
 
   let peak = 0;
-  for (const sample of out) peak = Math.max(peak, Math.abs(sample));
+  for (const sample of loop) peak = Math.max(peak, Math.abs(sample));
   const gain = TARGET_PEAK / Math.max(peak, 0.0001);
-  for (let i = 0; i < count; i++) out[i] *= gain;
-  return out;
+  for (let i = 0; i < count; i++) loop[i] *= gain;
+  return loop;
 }
 
 function writeWav(file, samples) {

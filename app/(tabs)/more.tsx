@@ -4,6 +4,7 @@ import * as Application from 'expo-application';
 import { router } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useMixerStore } from '@/src/store/useMixerStore';
+import { SOUND_LAYERS } from '@/src/sounds/registry';
 import { Screen, shared } from '@/src/ui/murmurfield/Screen';
 import { hapticSelect } from '@/src/utils/haptics';
 
@@ -16,7 +17,7 @@ const links = [
 
 export default function SettingsScreen() {
   const { mixWithOthers, setMixWithOthers } = useMixerStore();
-  const versionLabel = `Version ${Application.nativeApplicationVersion ?? '1.0.0'}${Application.nativeBuildVersion ? ` (${Application.nativeBuildVersion})` : ''} · Ten original procedural sounds`;
+  const versionLabel = `Version ${Application.nativeApplicationVersion ?? '1.0.0'}${Application.nativeBuildVersion ? ` (${Application.nativeBuildVersion})` : ''} · ${SOUND_LAYERS.length} original procedural sounds`;
   return <Screen eyebrow="Quiet by design" title="Settings">
     <View style={[shared.card, styles.promise]}><Ionicons name="leaf-outline" size={23} color="#91A18B" /><View style={styles.promiseCopy}><Text style={shared.title}>Everything stays here</Text><Text style={shared.body}>Murmurfield works offline. Your mixes never leave this device.</Text></View></View>
     <Text style={styles.section}>PLAYBACK</Text>

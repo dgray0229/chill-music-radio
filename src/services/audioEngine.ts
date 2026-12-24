@@ -7,34 +7,56 @@ const DEFAULT_LOCK_TITLE = 'Current soundscape';
 const LOCK_ARTIST = 'Murmurfield';
 const LOCK_ALBUM = 'Offline ambient mixer';
 
+const CROSSFADE_MS = 2500;
+const LEAD_TIME_SEC = 3.2;
+const TICK_MS = 50;
+const FALLBACK_DURATION_SEC = 24;
+const STAGGER_OFFSETS = [0, 5.5, 11.5, 17.0];
+
+interface LayerDeck {
+  soundId: string;
+  players: [AudioPlayer, AudioPlayer];
+  activeIndex: 0 | 1;
+  deckGains: [number, number];
+  layerVolume: number;
+  transitioning: boolean;
+  transitionStartMs: number;
+  initialOffsetSec: number;
+  offsetApplied: boolean;
+}
+
 class MurmurfieldAudioEngine {
-  private players = new Map<string, AudioPlayer>();
+  private decks = new Map<string, LayerDeck>();
   private masterVolume = 1;
   private fadeScale = 1;
   private fadeToken = 0;
   private mixWithOthers = false;
   private configured = false;
   private leadId: string | null = null;
+  private leadPlayer: AudioPlayer | null = null;
   private leadSub: { remove: () => void } | null = null;
   private expectedPlaying = false;
   private leadSynced = false;
   private syncing = false;
   private mixTitle = DEFAULT_LOCK_TITLE;
+  private scheduler: ReturnType<typeof setInterval> | null = null;
   private onExternalPlaybackChange: ((playing: boolean) => void) | null = null;
 
   setPlaybackChangeListener(cb: (playing: boolean) => void) {
     this.onExternalPlaybackChange = cb;
   }
 
-  updateMixTitle(title: string) {
-    this.mixTitle = title.trim() || DEFAULT_LOCK_TITLE;
-    if (!this.leadId) return;
-    const lead = this.players.get(this.leadId);
-    lead?.updateLockScreenMetadata({
+  private get lockMetadata() {
+    return {
       title: this.mixTitle,
       artist: LOCK_ARTIST,
       albumTitle: LOCK_ALBUM,
-    });
+    };
+  }
+
+  updateMixTitle(title: string) {
+    this.mixTitle = title.trim() || DEFAULT_LOCK_TITLE;
+    this.leadPlayer?.updateLockScreenMetadata(this.lockMetadata);
   }
 
   private async configure(force = false) {
@@ -54,12 +76,170 @@ class MurmurfieldAudioEngine {
     await this.configure(true);
   }
 
+  private applyDeckVolumes(deck: LayerDeck) {
+    const base = deck.layerVolume * this.masterVolume * this.fadeScale;
+    deck.players[0].volume = clamp01(base * deck.deckGains[0]);
+    deck.players[1].volume = clamp01(base * deck.deckGains[1]);
+  }
+
   private detachLead() {
     this.leadSub?.remove();
     this.leadSub = null;
-    if (this.leadId) {
-      this.players.get(this.leadId)?.clearLockScreenControls();
-      this.leadId = null;
+    if (this.leadPlayer) {
+      this.leadPlayer.clearLockScreenControls();
+      this.leadPlayer = null;
+    }
+    this.leadId = null;
+    this.leadSynced = false;
+  }
+
+  private bindLead(soundId: string, player: AudioPlayer, shouldPlay: boolean) {
+    if (this.leadId !== soundId || this.leadPlayer !== player) {
+      this.detachLead();
+      this.leadId = soundId;
+      this.leadPlayer = player;
+      this.leadSynced = false;
+      this.leadSub = player.addListener('playbackStatusUpdate', status => {
+        if (this.syncing || !status.isLoaded) return;
+        if (!this.leadSynced) {
+          if (status.playing === this.expectedPlaying) {
+            this.leadSynced = true;
+          }
+          return;
+        }
+        if (status.playing !== this.expectedPlaying) {
+          this.expectedPlaying = status.playing;
+          if (status.playing) {
+            this.startScheduler();
+          } else {
+            this.stopScheduler();
+          }
+          for (const deck of this.decks.values()) {
+            const active = deck.players[deck.activeIndex];
+            if (active !== this.leadPlayer) {
+              if (status.playing && !active.playing) active.play();
+              if (!status.playing && active.playing) active.pause();
+            }
+            if (deck.transitioning) {
+              const standby = deck.players[deck.activeIndex === 0 ? 1 : 0];
+              if (standby !== this.leadPlayer) {
+                if (status.playing && !standby.playing) standby.play();
+                if (!status.playing && standby.playing) standby.pause();
+              }
+            }
+          }
+          this.onExternalPlaybackChange?.(status.playing);
+        }
+      });
+    }
+
+    if (shouldPlay) {
+      player.setActiveForLockScreen(true, this.lockMetadata);
+    } else {
+      player.updateLockScreenMetadata(this.lockMetadata);
+    }
+  }
+
+  private createDeck(soundId: string, asset: number, volume: number, slotIndex: number): LayerDeck {
+    const options = {
+      keepAudioSessionActive: true,
+      updateInterval: 500,
+      allowsExternalPlayback: false,
+    };
+    const playerA = createAudioPlayer(asset, options);
+    const playerB = createAudioPlayer(asset, options);
+    playerA.loop = true;
+    playerB.loop = true;
+    playerA.volume = 0;
+    playerB.volume = 0;
+
+    return {
+      soundId,
+      players: [playerA, playerB],
+      activeIndex: 0,
+      deckGains: [1, 0],
+      layerVolume: volume,
+      transitioning: false,
+      transitionStartMs: 0,
+      initialOffsetSec: STAGGER_OFFSETS[slotIndex % STAGGER_OFFSETS.length],
+      offsetApplied: false,
+    };
+  }
+
+  private destroyDeck(deck: LayerDeck) {
+    if (deck.soundId === this.leadId) {
+      this.detachLead();
+    }
+    for (const player of deck.players) {
+      player.pause();
+      player.remove();
+    }
+  }
+
+  private startScheduler() {
+    if (this.scheduler) return;
+    this.scheduler = setInterval(() => {
+      this.tickCrossfades();
+    }, TICK_MS);
+  }
+
+  private stopScheduler() {
+    if (this.scheduler) {
+      clearInterval(this.scheduler);
+      this.scheduler = null;
+    }
+  }
+
+  private tickCrossfades() {
+    if (!this.expectedPlaying || this.syncing) return;
+
+    const now = Date.now();
+    for (const deck of this.decks.values()) {
+      const activeIdx = deck.activeIndex;
+      const standbyIdx: 0 | 1 = activeIdx === 0 ? 1 : 0;
+      const active = deck.players[activeIdx];
+      const standby = deck.players[standbyIdx];
+
+      if (!deck.transitioning) {
+        if (!active.playing) continue;
+        const dur = active.duration > 1 ? active.duration : FALLBACK_DURATION_SEC;
+        const cur = active.currentTime || 0;
+        if (dur - cur <= LEAD_TIME_SEC) {
+          deck.transitioning = true;
+          deck.transitionStartMs = now;
+          deck.deckGains[standbyIdx] = 0;
+          standby.volume = 0;
+          if (!standby.playing) standby.play();
+        }
+        continue;
+      }
+
+      const t = Math.min(1, (now - deck.transitionStartMs) / CROSSFADE_MS);
+      deck.deckGains[activeIdx] = Math.cos(t * Math.PI * 0.5);
+      deck.deckGains[standbyIdx] = Math.sin(t * Math.PI * 0.5);
+      this.applyDeckVolumes(deck);
+
+      if (t >= 1) {
+        this.syncing = true;
+        try {
+          deck.activeIndex = standbyIdx;
+          deck.transitioning = false;
+          deck.deckGains = standbyIdx === 0 ? [1, 0] : [0, 1];
+
+          // Rebind lock screen controls & status listener BEFORE pausing the outgoing deck.
+          if (deck.soundId === this.leadId) {
+            this.bindLead(deck.soundId, standby, this.expectedPlaying);
+            this.leadSynced = true;
+          }
+
+          active.pause();
+          active.volume = 0;
+          void active.seekTo(0).catch(() => {});
+          this.applyDeckVolumes(deck);
+        } finally {
+          this.syncing = false;
+        }
+      }
     }
   }
 
@@ -78,85 +258,70 @@ class MurmurfieldAudioEngine {
       const enabled = layers.filter(layer => layer.enabled).slice(0, 4);
       const ids = new Set(enabled.map(layer => layer.soundId));
 
-      for (const [id, player] of this.players) {
+      for (const [id, deck] of this.decks) {
         if (!ids.has(id)) {
-          if (id === this.leadId) {
-            this.detachLead();
-          }
-          player.pause();
-          player.remove();
-          this.players.delete(id);
+          this.destroyDeck(deck);
+          this.decks.delete(id);
         }
       }
 
-      for (const layer of enabled) {
+      for (let slotIndex = 0; slotIndex < enabled.length; slotIndex++) {
+        const layer = enabled[slotIndex];
         const sound = findSound(layer.soundId);
         if (!sound) continue;
         try {
-          let player = this.players.get(layer.soundId);
-          if (!player) {
-            player = createAudioPlayer(sound.asset, {
-              keepAudioSessionActive: true,
-              updateInterval: 500,
-              allowsExternalPlayback: false,
-            });
-            player.loop = true;
-            this.players.set(layer.soundId, player);
+          let deck = this.decks.get(layer.soundId);
+          if (!deck) {
+            deck = this.createDeck(layer.soundId, sound.asset, layer.volume, slotIndex);
+            this.decks.set(layer.soundId, deck);
+          } else {
+            deck.layerVolume = layer.volume;
           }
-          player.volume = clamp01(layer.volume * this.masterVolume * this.fadeScale);
-          if (shouldPlay && !player.playing) player.play();
-          if (!shouldPlay && player.playing) player.pause();
+
+          const active = deck.players[deck.activeIndex];
+          const standby = deck.players[deck.activeIndex === 0 ? 1 : 0];
+
+          if (shouldPlay) {
+            if (!deck.offsetApplied && deck.initialOffsetSec > 0) {
+              deck.offsetApplied = true;
+              void active.seekTo(deck.initialOffsetSec).catch(() => {});
+            }
+            this.applyDeckVolumes(deck);
+            if (!active.playing) active.play();
+            if (deck.transitioning && !standby.playing) standby.play();
+          } else {
+            if (deck.transitioning) {
+              standby.pause();
+              standby.volume = 0;
+              void standby.seekTo(0).catch(() => {});
+              deck.transitioning = false;
+              deck.deckGains = deck.activeIndex === 0 ? [1, 0] : [0, 1];
+            }
+            this.applyDeckVolumes(deck);
+            if (active.playing) active.pause();
+            if (standby.playing) standby.pause();
+          }
         } catch (error) {
           console.warn(`[Murmurfield] Could not load ${layer.soundId}`, error);
-          const failed = this.players.get(layer.soundId);
-          if (layer.soundId === this.leadId) {
-            this.detachLead();
+          const failed = this.decks.get(layer.soundId);
+          if (failed) {
+            this.destroyDeck(failed);
+            this.decks.delete(layer.soundId);
           }
-          failed?.remove();
-          this.players.delete(layer.soundId);
         }
       }
 
-      const firstEntry = this.players.entries().next().value as [string, AudioPlayer] | undefined;
+      const firstEntry = this.decks.entries().next().value as [string, LayerDeck] | undefined;
       if (!firstEntry) {
         this.detachLead();
+        this.stopScheduler();
       } else {
-        const [firstId, firstPlayer] = firstEntry;
-        if (firstId !== this.leadId) {
-          this.detachLead();
-          this.leadId = firstId;
-          this.leadSynced = false;
-          this.leadSub = firstPlayer.addListener('playbackStatusUpdate', status => {
-            if (this.syncing || !status.isLoaded) return;
-            if (!this.leadSynced) {
-              if (status.playing === this.expectedPlaying) {
-                this.leadSynced = true;
-              }
-              return;
-            }
-            if (status.playing !== this.expectedPlaying) {
-              this.expectedPlaying = status.playing;
-              for (const [otherId, otherPlayer] of this.players) {
-                if (otherId === this.leadId) continue;
-                if (status.playing && !otherPlayer.playing) otherPlayer.play();
-                if (!status.playing && otherPlayer.playing) otherPlayer.pause();
-              }
-              this.onExternalPlaybackChange?.(status.playing);
-            }
-          });
-        }
+        const [firstId, firstDeck] = firstEntry;
+        this.bindLead(firstId, firstDeck.players[firstDeck.activeIndex], shouldPlay);
         if (shouldPlay) {
-          firstPlayer.setActiveForLockScreen(true, {
-            title: this.mixTitle,
-            artist: LOCK_ARTIST,
-            albumTitle: LOCK_ALBUM,
-          });
+          this.startScheduler();
         } else {
-          firstPlayer.updateLockScreenMetadata({
-            title: this.mixTitle,
-            artist: LOCK_ARTIST,
-            albumTitle: LOCK_ALBUM,
-          });
+          this.stopScheduler();
         }
       }
     } finally {
@@ -165,10 +330,12 @@ class MurmurfieldAudioEngine {
   }
 
   applyVolumes(layers: MixLayer[]) {
-    const scale = this.masterVolume * this.fadeScale;
     for (const layer of layers) {
-      const player = this.players.get(layer.soundId);
-      if (player) player.volume = clamp01(layer.volume * scale);
+      const deck = this.decks.get(layer.soundId);
+      if (deck) {
+        deck.layerVolume = layer.volume;
+        this.applyDeckVolumes(deck);
+      }
     }
   }
 
@@ -211,19 +378,22 @@ class MurmurfieldAudioEngine {
 
   async teardown() {
     this.fadeToken++;
+    this.stopScheduler();
     this.detachLead();
-    for (const player of this.players.values()) {
-      player.clearLockScreenControls();
-      player.pause();
-      player.remove();
+    for (const deck of this.decks.values()) {
+      for (const player of deck.players) {
+        player.clearLockScreenControls();
+        player.pause();
+        player.remove();
+      }
     }
-    this.players.clear();
+    this.decks.clear();
     this.fadeScale = 1;
     this.expectedPlaying = false;
     this.leadSynced = false;
   }
 
-  get activePlayerCount() { return this.players.size; }
+  get activePlayerCount() { return this.decks.size; }
 }
 
 export const engine = new MurmurfieldAudioEngine();

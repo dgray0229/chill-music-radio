@@ -8,7 +8,7 @@ import { hapticSelect } from '@/src/utils/haptics';
 
 export default function PresetsScreen() {
   const loadPreset = useMixerStore(state => state.loadPreset);
-  return <Screen eyebrow="Six places to begin" title="Curated fields">
+  return <Screen eyebrow="Seven places to begin" title="Curated fields">
     {PRESETS.map((preset, index) => <Pressable key={preset.id} accessibilityRole="button" onPress={() => { hapticSelect(); void loadPreset(preset.id); router.navigate('/'); }} style={({ pressed }) => [shared.card, styles.card, pressed && styles.pressed]}>
       <View style={styles.number}><Text style={styles.numberText}>0{index + 1}</Text></View><View style={styles.copy}><Text style={shared.title}>{preset.name}</Text><Text style={shared.body}>{preset.description}</Text><Text style={styles.layers}>{preset.layers.map(layer => layer.soundId.replaceAll('-', ' ')).join('  ·  ')}</Text></View><Ionicons name="arrow-forward" size={20} color="#E6A85C" />
     </Pressable>)}

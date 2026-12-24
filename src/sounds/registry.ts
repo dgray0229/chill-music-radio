@@ -11,6 +11,7 @@ export const SOUND_LAYERS: SoundLayer[] = [
   { id: 'heavy-rain', label: 'Heavy Rain', asset: require('../../assets/sounds/heavy-rain.wav'), category: 'weather', color: '#4F6B7D' },
   { id: 'fireplace', label: 'Fireplace', asset: require('../../assets/sounds/fireplace.wav'), category: 'nature', color: '#C78458' },
   { id: 'night-coast', label: 'Night Coast', asset: require('../../assets/sounds/night-coast.wav'), category: 'nature', color: '#567786' },
+  { id: 'rainforest', label: 'Rainforest', asset: require('../../assets/sounds/rainforest.wav'), category: 'nature', color: '#5B8A67' },
 ];
 
 const layer = (soundId: string, volume: number, enabled = true): MixLayer => ({ soundId, volume, enabled });
@@ -22,6 +23,7 @@ export const PRESETS = [
   { id: 'quiet-room', name: 'Quiet Room', description: 'Soft air and balanced noise for an almost-silent room.', layers: [layer('pink-noise', .38), layer('box-fan', .22)] },
   { id: 'open-coast', name: 'Open Coast', description: 'Slow dark water, offshore wind, and a broad mineral hush.', layers: [layer('night-coast', .78), layer('green-noise', .2)] },
   { id: 'warm-rain', name: 'Warm Rain', description: 'Dense rain softened by firelight and a deep, quiet bed.', layers: [layer('heavy-rain', .62), layer('fireplace', .34), layer('brown-noise', .2)] },
+  { id: 'rainforest-canopy', name: 'Rainforest Canopy', description: 'Warm mist through broad leaves, gentle foliage breeze, and a mossy floor.', layers: [layer('rainforest', .72), layer('soft-rain', .26), layer('green-noise', .18)] },
 ] as const;
 
 export const DEFAULT_MIX = {
@@ -30,4 +32,3 @@ export const DEFAULT_MIX = {
 };
 
 export const findSound = (id: string) => SOUND_LAYERS.find(sound => sound.id === id);
-
