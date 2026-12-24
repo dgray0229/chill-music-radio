@@ -1,0 +1,83 @@
+{
+  "product": "Murmurfield",
+  "generator": "scripts/generate-sounds.js",
+  "sampleRate": 22050,
+  "channels": 1,
+  "bitDepth": 16,
+  "durationSeconds": 24,
+  "crossfadeSeconds": 2,
+  "targetPeak": 0.84,
+  "rights": "Procedurally synthesized for Murmurfield. No recordings, samples, music, or third-party audio were used.",
+  "sounds": [
+    {
+      "id": "white-noise",
+      "label": "White Noise",
+      "seed": 183745,
+      "algorithm": "white",
+      "file": "white-noise.wav"
+    },
+    {
+      "id": "pink-noise",
+      "label": "Pink Noise",
+      "seed": 927413,
+      "algorithm": "pink",
+      "file": "pink-noise.wav"
+    },
+    {
+      "id": "brown-noise",
+      "label": "Brown Noise",
+      "seed": 410297,
+      "algorithm": "brown",
+      "file": "brown-noise.wav"
+    },
+    {
+      "id": "green-noise",
+      "label": "Green Noise",
+      "seed": 775301,
+      "algorithm": "green",
+      "file": "green-noise.wav"
+    },
+    {
+      "id": "low-fan",
+      "label": "Low Fan",
+      "seed": 621109,
+      "algorithm": "lowFan",
+      "file": "low-fan.wav"
+    },
+    {
+      "id": "box-fan",
+      "label": "Box Fan",
+      "seed": 349819,
+      "algorithm": "boxFan",
+      "file": "box-fan.wav"
+    },
+    {
+      "id": "soft-rain",
+      "label": "Soft Rain",
+      "seed": 552007,
+      "algorithm": "softRain",
+      "file": "soft-rain.wav"
+    },
+    {
+      "id": "heavy-rain",
+      "label": "Heavy Rain",
+      "seed": 864233,
+      "algorithm": "heavyRain",
+      "file": "heavy-rain.wav"
+    },
+    {
+      "id": "fireplace",
+      "label": "Fireplace",
+      "seed": 235877,
+      "algorithm": "fireplace",
+      "file": "fireplace.wav"
+    },
+    {
+      "id": "night-coast",
+      "label": "Night Coast",
+      "seed": 998269,
+      "algorithm": "nightCoast",
+      "file": "night-coast.wav"
+    }
+  ]
+}

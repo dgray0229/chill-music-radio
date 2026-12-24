@@ -12,6 +12,7 @@
       "distribution": "internal"
     },
     "production": {
+      "autoIncrement": true,
       "ios": {
         "simulator": false
       },

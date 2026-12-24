@@ -1,195 +1,40 @@
-import React from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
-import { useRouter } from 'expo-router';
+import { Host, Switch } from '@expo/ui';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Application from 'expo-application';
+import { router } from 'expo-router';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMixerStore } from '@/src/store/useMixerStore';
+import { Screen, shared } from '@/src/ui/murmurfield/Screen';
+import { hapticSelect } from '@/src/utils/haptics';
 
-// ---------- palette ----------
-const C = {
-  ink: '#0B1A2E',
-  slate: '#142D4F',
-  electric: '#4DA6FF',
-  mist: '#D8E4F8',
-  mistDim: 'rgba(216,228,248,0.4)',
-  mistVeryFaint: 'rgba(216,228,248,0.2)',
-  electricDim: 'rgba(77,166,255,0.15)',
-  electricBorder: 'rgba(77,166,255,0.1)',
-  white: '#FFFFFF',
-  divider: 'rgba(77,166,255,0.1)',
-} as const;
+const links = [
+  { label: 'About Murmurfield', detail: 'How the sounds are made', icon: 'information-circle-outline', route: '/about' },
+  { label: 'Privacy Policy', detail: 'No accounts, tracking, or collection', icon: 'shield-checkmark-outline', route: '/privacy' },
+  { label: 'Terms of Use', detail: 'Simple terms for an offline app', icon: 'document-text-outline', route: '/terms' },
+  { label: 'Contact', detail: 'Questions and support', icon: 'mail-outline', route: '/contact' },
+] as const;
 
-// ---------- menu data ----------
-interface MenuItem {
-  name: string;
-  icon: React.ComponentProps<typeof FontAwesome>['name'];
-  path: string;
-  subtitle?: string;
-}
-
-interface MenuSection {
-  title: string;
-  items: MenuItem[];
-}
-
-const menuSections: MenuSection[] = [
-  {
-    title: 'Browse',
-    items: [
-      { name: 'About Us', icon: 'info-circle', path: '/about', subtitle: 'Our story' },
-      { name: 'Contact', icon: 'envelope', path: '/contact', subtitle: 'Get in touch' },
-      { name: 'Want Radio Play?', icon: 'music', path: '/radio-play', subtitle: 'Submit your music' },
-    ],
-  },
-  {
-    title: 'Legal',
-    items: [
-      { name: 'Terms & Conditions', icon: 'file-text-o', path: '/terms' },
-      { name: 'Privacy Policy', icon: 'shield', path: '/privacy' },
-    ],
-  },
-];
-
-// ---------- component ----------
-export default function MoreScreen() {
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
-
-  return (
-    <View style={styles.container}>
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: insets.bottom + 120 },
-        ]}
-      >
-        {menuSections.map((section) => (
-          <View key={section.title} style={styles.section}>
-            <Text style={styles.sectionTitle}>{section.title}</Text>
-            <View style={styles.sectionCard}>
-              {section.items.map((item, index) => (
-                <Pressable
-                  key={item.name}
-                  onPress={() => router.push(item.path as any)}
-                  style={({ pressed }) => [
-                    styles.menuRow,
-                    pressed && styles.menuRowPressed,
-                    index < section.items.length - 1 && styles.menuRowBorder,
-                  ]}
-                >
-                  <View style={styles.iconContainer}>
-                    <FontAwesome name={item.icon} size={18} color={C.electric} />
-                  </View>
-                  <View style={styles.menuTextWrap}>
-                    <Text style={styles.menuLabel}>{item.name}</Text>
-                    {item.subtitle ? (
-                      <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
-                    ) : null}
-                  </View>
-                  <FontAwesome
-                    name="chevron-right"
-                    size={12}
-                    color={C.mistVeryFaint}
-                  />
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        ))}
-
-        {/* Copyright */}
-        <View style={styles.copyrightWrap}>
-          <Text style={styles.copyrightText}>
-            © 2026 Chill Radio. All rights reserved.{'\n'}
-            Licensed with ASCAP, BMI, SESAC
-          </Text>
+export default function SettingsScreen() {
+  const { mixWithOthers, setMixWithOthers } = useMixerStore();
+  const versionLabel = `Version ${Application.nativeApplicationVersion ?? '1.0.0'}${Application.nativeBuildVersion ? ` (${Application.nativeBuildVersion})` : ''} · Ten original procedural sounds`;
+  return <Screen eyebrow="Quiet by design" title="Settings">
+    <View style={[shared.card, styles.promise]}><Ionicons name="leaf-outline" size={23} color="#91A18B" /><View style={styles.promiseCopy}><Text style={shared.title}>Everything stays here</Text><Text style={shared.body}>Murmurfield works offline. Your mixes never leave this device.</Text></View></View>
+    <Text style={styles.section}>PLAYBACK</Text>
+    <View style={styles.group}>
+      <View style={styles.row}>
+        <Ionicons name="layers-outline" size={21} color="#95A39F" />
+        <View style={styles.rowCopy}>
+          <Text style={styles.rowTitle}>Mix with other audio</Text>
+          <Text style={styles.rowDetail}>Play alongside podcasts, audiobooks, or music</Text>
         </View>
-      </ScrollView>
+        <Host matchContents style={[styles.switch, Platform.OS === 'web' && styles.webAccent]}>
+          <Switch value={mixWithOthers} onValueChange={value => { hapticSelect(); void setMixWithOthers(value); }} testID="toggle-mix-with-others" />
+        </Host>
+      </View>
     </View>
-  );
+    <Text style={styles.section}>MURMURFIELD</Text>
+    <View style={styles.group}>{links.map((item, index) => <Pressable key={item.route} onPress={() => router.push(item.route)} style={[styles.row, index < links.length - 1 && styles.divider]}><Ionicons name={item.icon} size={21} color="#95A39F" /><View style={styles.rowCopy}><Text style={styles.rowTitle}>{item.label}</Text><Text style={styles.rowDetail}>{item.detail}</Text></View><Ionicons name="chevron-forward" size={18} color="#53636A" /></Pressable>)}</View>
+    <View style={styles.version}><Text style={styles.versionName}>Murmurfield</Text><Text style={styles.versionText}>{versionLabel}</Text></View>
+  </Screen>;
 }
-
-// ---------- styles ----------
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.ink,
-  },
-  flex: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingTop: 16,
-    paddingHorizontal: 16,
-  },
-
-  // --- Section ---
-  section: {
-    marginBottom: 24,
-  },
-  sectionTitle: {
-    color: C.mistDim,
-    fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 1.2,
-    paddingHorizontal: 16,
-    marginBottom: 8,
-  },
-  sectionCard: {
-    backgroundColor: 'rgba(20,45,79,0.6)',
-    borderRadius: 16,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: C.electricBorder,
-  },
-
-  // --- Menu row ---
-  menuRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
-  menuRowPressed: {
-    backgroundColor: 'rgba(77,166,255,0.1)',
-  },
-  menuRowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: C.divider,
-  },
-  iconContainer: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: C.electricDim,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 14,
-  },
-  menuTextWrap: {
-    flex: 1,
-  },
-  menuLabel: {
-    color: C.white,
-    fontWeight: '600',
-    fontSize: 16,
-  },
-  menuSubtitle: {
-    color: C.mistDim,
-    fontSize: 12,
-    marginTop: 2,
-  },
-
-  // --- Copyright ---
-  copyrightWrap: {
-    marginTop: 16,
-    paddingHorizontal: 16,
-  },
-  copyrightText: {
-    color: C.mistVeryFaint,
-    fontSize: 12,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-});
+const styles = StyleSheet.create({ promise: { flexDirection: 'row', alignItems: 'flex-start' }, promiseCopy: { flex: 1, marginLeft: 13 }, section: { color: '#718087', fontFamily: 'SpaceMono', fontSize: 9, letterSpacing: 1.4, marginTop: 15, marginBottom: 9, marginLeft: 4 }, group: { backgroundColor: '#11222C', borderRadius: 20, paddingHorizontal: 17, borderWidth: 1, borderColor: 'rgba(231,236,232,.08)' }, row: { minHeight: 68, flexDirection: 'row', alignItems: 'center' }, divider: { borderBottomWidth: 1, borderBottomColor: 'rgba(231,236,232,.07)' }, rowCopy: { flex: 1, marginLeft: 13, paddingRight: 10 }, rowTitle: { color: '#E9ECE8', fontSize: 15, fontWeight: '600' }, rowDetail: { color: '#7F8E92', fontSize: 11, marginTop: 3 }, switch: { width: 52, height: 34, justifyContent: 'center' }, webAccent: { accentColor: '#E6A85C' } as never, version: { alignItems: 'center', marginTop: 38 }, versionName: { color: '#AEB8B5', fontFamily: 'serif', fontSize: 18 }, versionText: { color: '#59686D', fontSize: 10, marginTop: 5 } });

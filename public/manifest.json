@@ -1,24 +1,14 @@
 {
-  "short_name": "Chill Radio",
-  "name": "Chill Radio — 24/7 Curated Music",
-  "description": "Your soundtrack for focus and flow. Stream curated lofi, easy listening, and ambient music.",
+  "short_name": "Murmurfield",
+  "name": "Murmurfield — Offline ambient soundscapes",
+  "description": "Build private, offline ambient soundscapes from original procedural sounds.",
   "start_url": "/",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#0B1A2E",
-  "theme_color": "#0B1A2E",
+  "orientation": "portrait",
+  "background_color": "#071019",
+  "theme_color": "#071019",
   "icons": [
-    {
-      "src": "/icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }

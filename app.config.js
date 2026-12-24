@@ -1,18 +1,17 @@
 // Learn more https://docs.expo.dev/guides/customizing/
 
 module.exports = {
-  name: "Chill Radio",
+  name: "Murmurfield",
   slug: "chill-radio",
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
-  scheme: "chillradio",
-  userInterfaceStyle: "automatic",
-  newArchEnabled: true,
+  scheme: "murmurfield",
+  userInterfaceStyle: "dark",
   splash: {
     image: "./assets/images/splash-icon.png",
     resizeMode: "contain",
-    backgroundColor: "#0B1A2E",
+    backgroundColor: "#071019",
   },
   ios: {
     supportsTablet: true,
@@ -25,9 +24,8 @@ module.exports = {
   android: {
     adaptiveIcon: {
       foregroundImage: "./assets/images/adaptive-icon.png",
-      backgroundColor: "#0B1A2E",
+      backgroundColor: "#071019",
     },
-    edgeToEdgeEnabled: true,
     predictiveBackGestureEnabled: false,
     package: "com.dgray0229.chillradio",
   },
@@ -38,8 +36,17 @@ module.exports = {
   },
   plugins: [
     "expo-router",
-    "expo-localization",
-    "expo-audio",
+    "expo-splash-screen",
+    "expo-sqlite",
+    "expo-status-bar",
+    [
+      "expo-audio",
+      {
+        recordAudioAndroid: false,
+        enableBackgroundPlayback: true,
+        enableBackgroundRecording: false
+      }
+    ],
     "expo-asset",
     "./plugins/removeMicPermission",
     [
@@ -61,11 +68,6 @@ module.exports = {
     router: {},
     eas: {
       projectId: "94c861b1-7269-401c-95ee-bc6f7a9b553b",
-    },
-  },
-  doctor: {
-    reactNativeDirectoryCheck: {
-      exclude: ["expo-av"],
     },
   },
 };
