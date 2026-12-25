@@ -11,15 +11,8 @@ Upgrade the global EAS CLI (local version detected: `19.0.1`, latest: `28.5.0`):
 npm install -g eas-cli@latest
 ```
 
-## 2. Remove stale PostHog cloud env vars from EAS
-The Expo EAS `"production"` cloud environment still defines four unused PostHog variables (`EXPO_PUBLIC_POSTHOG_API_KEY`, `EXPO_PUBLIC_POSTHOG_HOST`, `POSTHOG_HOST`, `POSTHOG_PROJECT_TOKEN`). Remove them before building so production builds match the zero-analytics privacy policy:
-```bash
-eas env:delete --environment production --name EXPO_PUBLIC_POSTHOG_API_KEY
-eas env:delete --environment production --name EXPO_PUBLIC_POSTHOG_HOST
-eas env:delete --environment production --name POSTHOG_HOST
-eas env:delete --environment production --name POSTHOG_PROJECT_TOKEN
-```
-*(Or remove them in the Expo dashboard under Project → Environment Variables → `production`.)*
+## 2. Stale PostHog cloud env vars — Completed
+The four unused PostHog variables (`EXPO_PUBLIC_POSTHOG_API_KEY`, `EXPO_PUBLIC_POSTHOG_HOST`, `POSTHOG_HOST`, `POSTHOG_PROJECT_TOKEN`) have been deleted from the EAS `"production"` environment. React Compiler (`experiments.reactCompiler: true`), modern SDK 58 Babel/Hermes transforms (legacy `babel.config.js` removed), and EAS build caching are all enabled.
 
 ## 3. Deploy Web bundle (for Privacy Policy & Support URLs)
 The production static web build is generated in `dist/` (via `npm run build:web`). Deploy `dist/` to Cloudflare Pages, Vercel, or Netlify to obtain live public HTTPS URLs required by App Store Connect and Google Play:
