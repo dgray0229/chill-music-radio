@@ -28,7 +28,7 @@ export default function SettingsScreen() {
           <Text style={styles.rowTitle}>Mix with other audio</Text>
           <Text style={styles.rowDetail}>Play alongside podcasts, audiobooks, or music</Text>
         </View>
-        <Host matchContents style={[styles.switch, Platform.OS === 'web' && styles.webAccent]}>
+        <Host matchContents colorScheme="dark" seedColor="#E6A85C" style={[styles.switch, Platform.OS === 'web' && styles.webAccent]}>
           <Switch value={mixWithOthers} onValueChange={value => { hapticSelect(); void setMixWithOthers(value); }} testID="toggle-mix-with-others" />
         </Host>
       </View>

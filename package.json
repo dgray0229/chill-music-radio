@@ -9,6 +9,12 @@
     "web": "expo start --web",
     "postinstall": "node scripts/copy-sqlite-vendor.js",
     "typecheck": "tsc --noEmit",
+    "precheck": "npm run typecheck && npm run sounds:verify && npx -y expo-doctor",
+    "build:web": "expo export -p web --clear",
+    "build:ios": "eas build --platform ios --profile production",
+    "build:android": "eas build --platform android --profile production",
+    "submit:ios": "eas submit --platform ios --profile production",
+    "submit:android": "eas submit --platform android --profile production",
     "sounds:generate": "node scripts/generate-sounds.js",
     "sounds:verify": "node scripts/verify-sounds.js"
   },

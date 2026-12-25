@@ -21,4 +21,4 @@ function Wave({ index, phase, color, volume }: { index: number; phase: SharedVal
   return <Animated.View style={[styles.wave, { borderColor: color, top: 15 + index * 14, opacity: .42 + volume * .4 }, style]} />;
 }
 
-const styles = StyleSheet.create({ root: { height: 82, overflow: 'hidden', marginHorizontal: 4 }, wave: { position: 'absolute', left: -15, right: -15, height: 35, borderTopWidth: 2, borderRadius: 100, transform: [{ rotate: '-2deg' }] } });
+const styles = StyleSheet.create({ root: { width: '100%', height: 82, overflow: 'hidden', marginHorizontal: 4 }, wave: { position: 'absolute', left: -15, right: -15, height: 35, borderTopWidth: 2, borderRadius: 100, transform: [{ rotate: '-2deg' }] } });

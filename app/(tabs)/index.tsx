@@ -74,7 +74,7 @@ export default function MixScreen() {
     <View style={styles.masterRow}>
       <Ionicons name="volume-medium-outline" size={16} color="#8B989E" />
       <Text style={styles.masterLabel}>MASTER</Text>
-      <Host matchContents style={[styles.masterSlider, Platform.OS === 'web' && styles.webAccent]}><Slider value={masterVolume} min={0} max={1} step={.01} onValueChange={setMasterVolume} testID="master-volume" /></Host>
+      <Host colorScheme="dark" seedColor="#E6A85C" style={[styles.masterSlider, Platform.OS === 'web' && styles.webAccent]}><Slider value={masterVolume} min={0} max={1} step={.01} onValueChange={setMasterVolume} testID="master-volume" /></Host>
       <Text style={styles.masterPercent}>{Math.round(masterVolume * 100)}</Text>
     </View>
     {error ? <Text style={styles.error}>{error}</Text> : null}

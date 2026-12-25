@@ -16,6 +16,9 @@
       "ios": {
         "simulator": false
       },
+      "android": {
+        "buildType": "app-bundle"
+      },
       "env": {
         "EXPO_USE_PRECOMPILED_MODULES": "0"
       },

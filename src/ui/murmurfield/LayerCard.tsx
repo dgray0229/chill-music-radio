@@ -30,12 +30,12 @@ export function LayerCard({ layer, onReplace }: { layer: MixLayer; onReplace?: (
           <Text style={styles.category}>{sound.category}</Text>
         </View>
       </Pressable>
-      <Host matchContents style={[styles.switch, Platform.OS === 'web' && styles.webAccent]}><Switch value={layer.enabled} onValueChange={value => { hapticSelect(); void setEnabled(layer.soundId, value); }} testID={`toggle-${layer.soundId}`} /></Host>
+      <Host matchContents colorScheme="dark" seedColor="#E6A85C" style={[styles.switch, Platform.OS === 'web' && styles.webAccent]}><Switch value={layer.enabled} onValueChange={value => { hapticSelect(); void setEnabled(layer.soundId, value); }} testID={`toggle-${layer.soundId}`} /></Host>
       <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${sound.label}`} hitSlop={12} onPress={() => { hapticTap(); void remove(layer.soundId); }} style={styles.remove}><Ionicons name="close" color="#87949A" size={18} /></Pressable>
     </View>
     <View style={styles.sliderRow}>
       <Ionicons name="volume-low-outline" size={18} color="#89979D" />
-      <Host matchContents style={[styles.slider, Platform.OS === 'web' && styles.webAccent]}><Slider value={layer.volume} min={0} max={1} step={.01} disabled={!layer.enabled} onValueChange={value => setVolume(layer.soundId, value)} testID={`volume-${layer.soundId}`} /></Host>
+      <Host colorScheme="dark" seedColor="#E6A85C" style={[styles.slider, Platform.OS === 'web' && styles.webAccent]}><Slider value={layer.volume} min={0} max={1} step={.01} disabled={!layer.enabled} onValueChange={value => setVolume(layer.soundId, value)} testID={`volume-${layer.soundId}`} /></Host>
       <Text style={styles.percent}>{Math.round(layer.volume * 100)}</Text>
     </View>
   </View>;
