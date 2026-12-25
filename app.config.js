@@ -42,6 +42,7 @@ module.exports = {
     [
       "expo-audio",
       {
+        microphonePermission: false,
         recordAudioAndroid: false,
         enableBackgroundPlayback: true,
         enableBackgroundRecording: false
