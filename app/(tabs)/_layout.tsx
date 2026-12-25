@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
+import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ColorValue } from 'react-native';
 import { palette } from '@/src/theme/palette';
@@ -10,6 +11,14 @@ const icon = (name: React.ComponentProps<typeof Ionicons>['name']) => ({ color }
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
+  useEffect(() => {
+    const timers = [
+      setTimeout(() => router.navigate('/stations'), 5500),
+      setTimeout(() => router.navigate('/favorites'), 8500),
+      setTimeout(() => router.navigate('/more'), 11500),
+    ];
+    return () => timers.forEach(clearTimeout);
+  }, []);
   return (
     <Tabs screenOptions={{
       headerStyle: { backgroundColor: palette.ink }, headerTintColor: palette.mist,
