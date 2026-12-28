@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { ColorValue } from 'react-native';
+import { Platform, type ColorValue } from 'react-native';
 import { palette } from '@/src/theme/palette';
 
 const icon = (name: React.ComponentProps<typeof Ionicons>['name']) => ({ color }: { color: ColorValue }) => (
@@ -16,7 +16,7 @@ export default function TabLayout() {
       headerTitleStyle: { fontFamily: 'serif', fontSize: 22, fontWeight: '500' },
       tabBarActiveTintColor: palette.amber, tabBarInactiveTintColor: '#829098',
       tabBarLabelStyle: { fontSize: 11, fontWeight: '600', letterSpacing: .4 },
-      tabBarStyle: { backgroundColor: '#08121A', borderTopColor: 'rgba(231,236,232,.08)', height: 62 + insets.bottom, paddingTop: 7, paddingBottom: 7 + insets.bottom },
+      tabBarStyle: { backgroundColor: '#08121A', borderTopColor: 'rgba(231,236,232,.08)', height: (Platform.OS === 'web' ? 72 : 62) + insets.bottom, paddingTop: 8, paddingBottom: (Platform.OS === 'web' ? 12 : 7) + insets.bottom },
       sceneStyle: { backgroundColor: palette.ink },
     }}>
       <Tabs.Screen name="index" options={{ title: 'Mix', headerShown: false, tabBarIcon: icon('options-outline') }} />
