@@ -6,6 +6,7 @@ const DB_NAME = 'murmurfield.db';
 const WEB_MIXES = 'murmurfield.saved-mixes.v1';
 const WEB_ACTIVE = 'murmurfield.active-mix.v1';
 const WEB_SETTINGS = 'murmurfield.settings.v1';
+const WEB_ONBOARDING = 'murmurfield.onboarding.v1';
 let initialized = false;
 
 export interface AppSettings {
@@ -13,9 +14,19 @@ export interface AppSettings {
   masterVolume: number;
 }
 
+export interface OnboardingState {
+  hasPlayed: boolean;
+  mixHintDismissed: boolean;
+}
+
 const DEFAULT_SETTINGS: AppSettings = {
   mixWithOthers: false,
-  masterVolume: 1,
+  masterVolume: 0.72,
+};
+
+const DEFAULT_ONBOARDING: OnboardingState = {
+  hasPlayed: false,
+  mixHintDismissed: false,
 };
 
 function database() {
@@ -116,4 +127,33 @@ export function persistAppSettings(settings: AppSettings) {
     'settings', JSON.stringify(settings), now
   );
 }
+
+export function loadOnboarding(): OnboardingState | null {
+  let raw: Partial<OnboardingState> | null = null;
+  if (isWeb) {
+    try { raw = JSON.parse(localStorage.getItem(WEB_ONBOARDING) ?? 'null'); } catch { raw = null; }
+  } else {
+    const row = database().getFirstSync<{ value_json: string }>('SELECT value_json FROM app_state WHERE key = ?', 'onboarding');
+    try { raw = row ? JSON.parse(row.value_json) : null; } catch { raw = null; }
+  }
+  if (!raw) return null;
+  return {
+    hasPlayed: typeof raw.hasPlayed === 'boolean' ? raw.hasPlayed : DEFAULT_ONBOARDING.hasPlayed,
+    mixHintDismissed: typeof raw.mixHintDismissed === 'boolean' ? raw.mixHintDismissed : DEFAULT_ONBOARDING.mixHintDismissed,
+  };
+}
+
+export function persistOnboarding(state: OnboardingState) {
+  if (isWeb) {
+    localStorage.setItem(WEB_ONBOARDING, JSON.stringify(state));
+    return;
+  }
+  const now = new Date().toISOString();
+  database().runSync(
+    'INSERT INTO app_state (key, value_json, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at',
+    'onboarding', JSON.stringify(state), now
+  );
+}
+
+export { DEFAULT_ONBOARDING };
 

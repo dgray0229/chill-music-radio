@@ -25,8 +25,8 @@ export default function SavedScreen() {
     setDeleting(null);
   };
 
-  return <Screen eyebrow="Stored on this device" title="Saved fields">
-    {!savedMixes.length ? <View style={styles.empty}><Ionicons name="bookmark-outline" size={30} color="#71846B" /><Text style={styles.emptyTitle}>No saved fields yet</Text><Text style={shared.body}>Build a mix, then save it from the Mix tab. It stays private and available offline.</Text></View> : savedMixes.map(mix => <View key={mix.id} style={[shared.card, styles.card]}>
+  return <Screen eyebrow="Stored on this device" title="Saved mixes">
+    {!savedMixes.length ? <View style={styles.empty}><Ionicons name="bookmark-outline" size={30} color="#71846B" /><Text style={styles.emptyTitle}>No saved mixes yet</Text><Text style={shared.body}>Play a preset or build a mix, then save it from the Mix tab. It stays private and available offline.</Text></View> : savedMixes.map(mix => <View key={mix.id} style={[shared.card, styles.card]}>
       <Pressable style={styles.load} onPress={() => { hapticSelect(); void loadMix(mix); router.navigate('/'); }}>
         <Text style={shared.title}>{mix.name}</Text>
         <Text style={shared.body}>{mix.layers.length} layers · updated {new Date(mix.updatedAt).toLocaleDateString()}</Text>

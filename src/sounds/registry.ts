@@ -12,6 +12,11 @@ export const SOUND_LAYERS: SoundLayer[] = [
   { id: 'fireplace', label: 'Fireplace', asset: require('../../assets/sounds/fireplace.wav'), category: 'nature', color: '#C78458' },
   { id: 'night-coast', label: 'Night Coast', asset: require('../../assets/sounds/night-coast.wav'), category: 'nature', color: '#567786' },
   { id: 'rainforest', label: 'Rainforest', asset: require('../../assets/sounds/rainforest.wav'), category: 'nature', color: '#5B8A67' },
+  { id: 'thunderstorm-rain', label: 'Thunderstorm Rain', asset: require('../../assets/sounds/thunderstorm-rain.wav'), category: 'weather', color: '#4A6278' },
+  { id: 'forest-stream', label: 'Forest Stream', asset: require('../../assets/sounds/forest-stream.wav'), category: 'nature', color: '#4F8A86' },
+  { id: 'night-wind', label: 'Night Wind', asset: require('../../assets/sounds/night-wind.wav'), category: 'air', color: '#7A8B96' },
+  { id: 'ocean-waves', label: 'Ocean Waves', asset: require('../../assets/sounds/ocean-waves.wav'), category: 'nature', color: '#3F6F88' },
+  { id: 'distant-thunder', label: 'Distant Thunder', asset: require('../../assets/sounds/distant-thunder.wav'), category: 'weather', color: '#6A5E78' },
 ];
 
 const layer = (soundId: string, volume: number, enabled = true): MixLayer => ({ soundId, volume, enabled });
@@ -24,7 +29,24 @@ export const PRESETS = [
   { id: 'open-coast', name: 'Open Coast', description: 'Slow dark water, offshore wind, and a broad mineral hush.', layers: [layer('night-coast', .78), layer('green-noise', .2)] },
   { id: 'warm-rain', name: 'Warm Rain', description: 'Dense rain softened by firelight and a deep, quiet bed.', layers: [layer('heavy-rain', .62), layer('fireplace', .34), layer('brown-noise', .2)] },
   { id: 'rainforest-canopy', name: 'Rainforest Canopy', description: 'Warm mist through broad leaves, gentle foliage breeze, and a mossy floor.', layers: [layer('rainforest', .72), layer('soft-rain', .26), layer('green-noise', .18)] },
+  { id: 'storm-porch', name: 'Storm Porch', description: 'Close rain, rolling thunder, and wind moving around the eaves.', layers: [layer('thunderstorm-rain', .7), layer('night-wind', .32), layer('brown-noise', .18)] },
+  { id: 'creek-path', name: 'Creek Path', description: 'A small forest stream under night wind and a soft green hush.', layers: [layer('forest-stream', .68), layer('night-wind', .28), layer('green-noise', .2)] },
+  { id: 'tide-line', name: 'Tide Line', description: 'Rhythmic ocean waves with a cooler offshore breeze.', layers: [layer('ocean-waves', .76), layer('night-wind', .24)] },
+  { id: 'far-thunder', name: 'Far Thunder', description: 'Soft rain nearby and thunder still a long way off.', layers: [layer('soft-rain', .58), layer('distant-thunder', .46), layer('low-fan', .18)] },
 ] as const;
+
+export type Preset = (typeof PRESETS)[number];
+
+export function describeLayers(layers: readonly MixLayer[]): string {
+  const labels = layers
+    .filter(item => item.enabled)
+    .map(item => findSound(item.soundId)?.label.toLowerCase())
+    .filter((label): label is string => Boolean(label));
+  if (labels.length === 0) return 'Add rain, fan, or another sound to begin';
+  if (labels.length === 1) return `Play ${labels[0]}`;
+  if (labels.length === 2) return `Play ${labels[0]} and ${labels[1]}`;
+  return `Play ${labels.slice(0, -1).join(', ')}, and ${labels[labels.length - 1]}`;
+}
 
 export const DEFAULT_MIX = {
   name: 'Night Window',
