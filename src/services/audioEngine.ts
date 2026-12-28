@@ -118,6 +118,7 @@ class MurmurfieldAudioEngine {
         if (status.playing !== this.expectedPlaying) {
           this.expectedPlaying = status.playing;
           if (status.playing) {
+            this.stopPreview();
             this.startScheduler();
           } else {
             this.stopScheduler();

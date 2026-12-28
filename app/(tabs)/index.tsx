@@ -92,7 +92,7 @@ export default function MixScreen() {
       <Waveform layers={layers} playing={isPlaying} />
       <Text style={styles.layerCount}>{layers.filter(layer => layer.enabled).length} sounds blended</Text>
     </View>
-    {showPlayCue ? <Text style={styles.playCue}>Tap play to hear rain, fan, and night air</Text> : null}
+    {showPlayCue ? <Text style={styles.playCue}>Tap play to start this mix</Text> : null}
     <View style={styles.controls}>
       <Pressable accessibilityRole="button" accessibilityLabel="Shuffle a soundscape" onPress={() => { hapticTap(); void shuffleMix(); }} style={styles.sideButton}><Ionicons name="shuffle-outline" size={22} color="#D7DFDC" /><Text style={styles.sideLabel}>Shuffle</Text></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={isPlaying ? 'Pause soundscape' : 'Play soundscape'} onPress={() => { hapticMedium(); void togglePlay(); }} style={styles.playButton}><Ionicons name={isPlaying ? 'pause' : 'play'} size={30} color="#172027" style={!isPlaying ? { marginLeft: 3 } : undefined} /></Pressable>

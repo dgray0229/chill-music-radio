@@ -144,15 +144,19 @@ export function loadOnboarding(): OnboardingState | null {
 }
 
 export function persistOnboarding(state: OnboardingState) {
-  if (isWeb) {
-    localStorage.setItem(WEB_ONBOARDING, JSON.stringify(state));
-    return;
+  try {
+    if (isWeb) {
+      localStorage.setItem(WEB_ONBOARDING, JSON.stringify(state));
+      return;
+    }
+    const now = new Date().toISOString();
+    database().runSync(
+      'INSERT INTO app_state (key, value_json, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at',
+      'onboarding', JSON.stringify(state), now
+    );
+  } catch (error) {
+    console.warn('[Murmurfield] Could not persist onboarding state', error);
   }
-  const now = new Date().toISOString();
-  database().runSync(
-    'INSERT INTO app_state (key, value_json, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at',
-    'onboarding', JSON.stringify(state), now
-  );
 }
 
 export { DEFAULT_ONBOARDING };
