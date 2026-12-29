@@ -96,8 +96,11 @@ for (const sound of manifest.sounds) {
   }
   const overallRms = rmsRange(buffer, 0, frames);
   const edgeFrames = Math.min(Math.round(sampleRate * 0.25), frames);
+  const shortEdgeFrames = Math.min(512, frames);
   const headRms = rmsRange(buffer, 0, edgeFrames);
   const tailRms = rmsRange(buffer, frames - edgeFrames, edgeFrames);
+  const shortHeadRms = rmsRange(buffer, 0, shortEdgeFrames);
+  const shortTailRms = rmsRange(buffer, frames - shortEdgeFrames, shortEdgeFrames);
   const ok =
     channels === 1 &&
     sampleRate === manifest.sampleRate &&
@@ -105,10 +108,12 @@ for (const sound of manifest.sounds) {
     peak <= 0.85 &&
     overallRms >= 0.08 &&
     headRms >= overallRms * 0.35 &&
-    tailRms >= overallRms * 0.35;
+    tailRms >= overallRms * 0.35 &&
+    shortHeadRms >= overallRms * 0.35 &&
+    shortTailRms >= overallRms * 0.35;
   profiles[sound.id] = bandProfile(buffer, frames, sampleRate);
   console.log(
-    `${ok ? 'PASS' : 'FAIL'} ${sound.id}: ${duration.toFixed(2)}s mono peak=${peak.toFixed(3)} rms=${overallRms.toFixed(3)} headRms=${headRms.toFixed(3)} tailRms=${tailRms.toFixed(3)}`
+    `${ok ? 'PASS' : 'FAIL'} ${sound.id}: ${duration.toFixed(2)}s mono peak=${peak.toFixed(3)} rms=${overallRms.toFixed(3)} headRms=${headRms.toFixed(3)} tailRms=${tailRms.toFixed(3)} shortHeadRms=${shortHeadRms.toFixed(3)} shortTailRms=${shortTailRms.toFixed(3)}`
   );
   failed ||= !ok;
 }
