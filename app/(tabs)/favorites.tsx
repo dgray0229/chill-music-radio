@@ -37,8 +37,8 @@ export default function SavedScreen() {
     <Modal visible={!!editing} transparent animationType="fade" onRequestClose={() => setEditing(null)}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.backdrop}>
         <View style={styles.dialog}>
-          <Text style={styles.dialogTitle}>Rename field</Text>
-          <TextInput value={draft} onChangeText={setDraft} autoFocus selectTextOnFocus returnKeyType="done" onSubmitEditing={submitRename} style={styles.input} accessibilityLabel="Field name" />
+          <Text style={styles.dialogTitle}>Rename mix</Text>
+          <TextInput value={draft} onChangeText={setDraft} autoFocus selectTextOnFocus returnKeyType="done" onSubmitEditing={submitRename} style={styles.input} accessibilityLabel="Mix name" />
           <View style={styles.actions}>
             <Pressable onPress={() => setEditing(null)} style={styles.secondary}><Text style={styles.secondaryText}>Cancel</Text></Pressable>
             <Pressable disabled={!canRename} onPress={submitRename} style={[styles.primary, !canRename && styles.disabled]}><Text style={styles.primaryText}>Rename</Text></Pressable>
@@ -49,7 +49,7 @@ export default function SavedScreen() {
     <Modal visible={!!deleting} transparent animationType="fade" onRequestClose={() => setDeleting(null)}>
       <View style={styles.backdrop}>
         <View style={styles.dialog}>
-          <Text style={styles.dialogTitle}>Delete this field?</Text>
+          <Text style={styles.dialogTitle}>Delete this mix?</Text>
           <Text style={shared.body}>“{deleting?.name}” will be removed from this device.</Text>
           <View style={styles.actions}>
             <Pressable onPress={() => setDeleting(null)} style={styles.secondary}><Text style={styles.secondaryText}>Cancel</Text></Pressable>

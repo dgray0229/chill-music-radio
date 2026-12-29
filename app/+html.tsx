@@ -1,16 +1,30 @@
-import { ScrollViewStyleReset } from 'expo-router/html';
+import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
+import { type PropsWithChildren } from 'react';
 
-export default function Root({ children }: { children: React.ReactNode }) {
-  return <html lang="en"><head>
-    <meta charSet="utf-8" />
-    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#071019" />
-    <meta name="description" content="Build private, offline ambient soundscapes from original procedural sounds." />
-    <title>Murmurfield — Offline ambient soundscapes</title>
-    <ScrollViewStyleReset />
-    <style dangerouslySetInnerHTML={{ __html: rootStyles }} />
-  </head><body>{children}</body></html>;
+// Web-only root HTML. Static rendering in SDK 58 injects styles and bundles
+// through useServerDocumentContext; omitting those nodes leaves the page unstyled.
+export default function Root({ children }: PropsWithChildren) {
+  const { headNodes, bodyNodes, htmlAttributes, bodyAttributes } = useServerDocumentContext();
+
+  return (
+    <html lang="en" {...htmlAttributes}>
+      <head>
+        <meta charSet="utf-8" />
+        <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+        <meta name="theme-color" content="#071019" />
+        <meta name="description" content="Build private, offline ambient soundscapes from original procedural sounds." />
+        <title>Murmurfield — Offline ambient soundscapes</title>
+        <ScrollViewStyleReset />
+        <style dangerouslySetInnerHTML={{ __html: rootStyles }} />
+        {headNodes}
+      </head>
+      <body {...bodyAttributes}>
+        {children}
+        {bodyNodes}
+      </body>
+    </html>
+  );
 }
 
 const rootStyles = `

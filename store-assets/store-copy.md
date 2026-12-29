@@ -24,7 +24,7 @@ Murmurfield is a lifestyle sound tool and makes no medical, sleep, focus, or the
 
 No login is required. Open Mix, tap the amber Play button, try a preset from the strip or the Presets tab, adjust any layer or Master Volume, tap a layer's title to swap its sound, and use Add a sound to reach four simultaneous loops. In the sound picker, tap a sound to preview it, then confirm Add or Use. Shuffle creates a balanced random mix. Presets loads curated mixes and starts playback; Saved stores data only on-device (with update, save-as-new, rename, and delete). The Timer fades master volume over five seconds before pausing and supports extending by 15 minutes.
 
-Background audio (`UIBackgroundModes: ["audio"]`) is enabled so ambient soundscapes continue playing when the device screen is locked or the user switches to another app, with Lock Screen and AirPods/Bluetooth play/pause controls. Optional "Mix with other audio" in Settings switches the audio session to mix mode. All WAV files are bundled and procedurally generated; the app makes no external audio requests, requests no microphone permission, and collects no user data.
+Background audio (`UIBackgroundModes: ["audio"]`) is enabled so ambient soundscapes continue playing when the device screen is locked or the user switches to another app, with Lock Screen and AirPods/Bluetooth play/pause controls. The lock screen shows the active mix name. Optional "Mix with other audio" in Settings switches the audio session to mix mode. All WAV files are bundled and procedurally generated; the app makes no external audio requests, requests no microphone permission, and collects no user data.
 
 ## Declarations
 
