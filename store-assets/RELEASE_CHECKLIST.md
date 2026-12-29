@@ -35,6 +35,7 @@ Android submit reads `./google-service-account.json` and uploads to the internal
 
 ## 5. Listing assets
 Copy and review notes: `store-assets/store-copy.md`  
+Screenshot headlines and captions: `store-assets/screenshot-copy.md`  
 Apple metadata: `store.config.json`  
 Play listing: `store-assets/google-play/listing.md`  
 Submission packet: `store-assets/SUBMISSION.md`

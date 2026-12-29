@@ -2,6 +2,7 @@
 
 **Name:** Murmurfield  
 **Subtitle:** Mix quiet, offline soundscapes  
+**Promotional text:** Mix rain, fire, ocean, and quiet noise. Sixteen offline sounds, up to four layers, and saved mixes that stay on your device.  
 **Category:** Lifestyle  
 **Age rating:** 4+ / Everyone
 
@@ -19,6 +20,16 @@ Murmurfield lets you build a quieter place from rain, thunderstorm, stream, wind
 - No accounts, ads, purchases, analytics, or notifications
 
 Murmurfield is a lifestyle sound tool and makes no medical, sleep, focus, or therapeutic claims.
+
+## Screenshots
+
+Upload the five screens in this order: Mix, Presets, sound preview, Saved mixes, Settings. Headlines, captions, and alt text are in `store-assets/screenshot-copy.md`.
+
+1. Blend up to four sounds
+2. Start with a named place
+3. Hear a sound before you add it
+4. Keep the mixes you make
+5. Offline, with nothing collected
 
 ## Review notes
 
