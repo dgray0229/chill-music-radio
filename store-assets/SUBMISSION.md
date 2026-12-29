@@ -17,7 +17,7 @@ Screenshots, RGB PNG, no alpha:
 - iPhone 6.9-inch: `store-assets/app-store/iphone-6.9/` at 1320×2868
 - iPad 13-inch: `store-assets/app-store/ipad-13/` at 2064×2752
 
-These screenshots show the current Mix, Presets, Saved mixes, Settings, and sound-preview screens. They were captured from the current app UI at the required pixel sizes. A Release-device recapture is still the better upload if the native status bar and safe areas should match the installed build exactly.
+These screenshots show the current Mix, Presets, sound preview, Saved mixes, and Settings screens. They were captured from the current app UI at the required pixel sizes. Headlines, captions, and alt text are in `store-assets/screenshot-copy.md`. Upload order: Mix, Presets, sound preview, Saved mixes, Settings. A Release-device recapture is still the better upload if the native status bar and safe areas should match the installed build exactly.
 
 App Privacy: Data Not Collected.  
 Age rating: 4+.  

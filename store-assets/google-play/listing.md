@@ -36,8 +36,11 @@ Murmurfield is a lifestyle sound tool and makes no medical, sleep, focus, or the
 
 - Icon: `icon-512.png` (512×512)
 - Feature graphic: `feature-graphic-1024x500.png` (1024×500)
-- Phone screenshots: `phone/01-mix.png` through `phone/05-preview.png` (1080×1920)
-- 10-inch tablet screenshots: `tablet-10/01-mix.png` through `tablet-10/04-settings.png` (1440×2560)
+- Phone screenshots: `phone/01-mix.png` through `phone/05-preview.png` (1080×1920, 9:16)
+- 10-inch tablet screenshots: `tablet-10/01-mix.png` through `tablet-10/05-preview.png` (1440×2560, 9:16)
+- Screenshot headlines, captions, and alt text: `../screenshot-copy.md`
+
+Upload order: Mix, Presets, sound preview, Saved mixes, Settings.
 
 ## Release
 
