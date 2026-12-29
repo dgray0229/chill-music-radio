@@ -1,60 +1,68 @@
 # Murmurfield Release Checklist
 
-## 1. Pre-flight check & EAS CLI upgrade
-Run the local health check first:
+## 1. Pre-flight check
 ```bash
 npm run precheck
+npm run build:web
 ```
 
-Upgrade the global EAS CLI (local version detected: `19.0.1`, latest: `28.5.0`):
-```bash
-npm install -g eas-cli@latest
-```
+## 2. Public web pages for store URLs
+App Store Connect and Google Play both need live HTTPS pages that open without a login:
 
-## 2. Stale PostHog cloud env vars — Completed
-The four unused PostHog variables (`EXPO_PUBLIC_POSTHOG_API_KEY`, `EXPO_PUBLIC_POSTHOG_HOST`, `POSTHOG_HOST`, `POSTHOG_PROJECT_TOKEN`) have been deleted from the EAS `"production"` environment. React Compiler (`experiments.reactCompiler: true`), modern SDK 58 Babel/Hermes transforms (legacy `babel.config.js` removed), and EAS build caching are all enabled.
+- Privacy Policy URL: `https://<your-domain>/privacy/`
+- Support URL: `https://<your-domain>/contact/`
 
-## 3. Deploy Web bundle (for Privacy Policy & Support URLs)
-The production static web build is generated in `dist/` (via `npm run build:web`). Deploy `dist/` to Cloudflare Pages, Vercel, or Netlify to obtain live public HTTPS URLs required by App Store Connect and Google Play:
-- **Privacy Policy URL:** `https://<your-domain>/privacy`
-- **Support URL:** `https://<your-domain>/contact`
+Those paths are plain public pages in `public/privacy/` and `public/contact/`, so a store reviewer can open them without the app runtime. The in-app Privacy Policy and Contact screens stay available inside Murmurfield.
 
-*(Tip: configure SPA fallback routing to `index.html` on your host so direct visits to `/privacy` and `/contact` resolve cleanly.)*
+Also publish a support email in both store listings. The in-app Contact page points people to that listing email.
 
-## 4. Build & Submit to App Store / Google Play
-### iOS (App Store Connect `ascAppId: 6787559517`)
+## 3. Build
 ```bash
 npm run build:ios
-npm run submit:ios
-eas metadata:push
+npm run build:android
 ```
 
-### Android (Google Play internal track, `.aab`)
+iOS uses App Store Connect app `6787559517`. Android produces an `.aab`.
+
+## 4. Upload, without sending for review
 ```bash
-npm run build:android
+npm run submit:ios
+eas metadata:push
 npm run submit:android
 ```
 
-## 5. App Store Connect Assets & Declarations
-Verified RGB PNG screenshots (no alpha channel) captured from the Release iOS build:
-- **iPhone 6.9"** (`1320×2868`): `store-assets/app-store/iphone-6.9/` (`01-mix.png` – `04-settings.png`)
-- **iPad 13"** (`2064×2752`): `store-assets/app-store/ipad-13/` (`01-mix.png` – `04-settings.png`)
+Android submit reads `./google-service-account.json` and uploads to the internal track. Promote only after the listing is complete.
 
-Copy & Review Notes: `store-assets/store-copy.md`  
-Store Metadata Config: `store.config.json`
+## 5. Listing assets
+Copy and review notes: `store-assets/store-copy.md`  
+Apple metadata: `store.config.json`  
+Play listing: `store-assets/google-play/listing.md`  
+Submission packet: `store-assets/SUBMISSION.md`
 
-Required App Store Connect answers:
-- **Name:** Murmurfield
-- **Category:** Lifestyle
-- **Age Rating:** 4+
-- **App Privacy:** Data Not Collected (no tracking, no analytics, no ads, no accounts)
-- **Background Modes:** Audio playback (explained in Review Notes in `store-assets/store-copy.md`)
-- **Microphone Permission:** Not requested (`microphonePermission: false`)
+Screenshots are RGB PNGs with no alpha:
 
-## 6. Physical-Device TestFlight QA (Before "Submit for Review")
+- iPhone Dynamic Island medium, 1206×2622: `store-assets/app-store/iphone-6.3/`
+- iPhone 6.9-inch, 1320×2868: `store-assets/app-store/iphone-6.9/`
+- iPad 13-inch, 2064×2752: `store-assets/app-store/ipad-13/`
+- Play phone, 1080×1920: `store-assets/google-play/phone/`
+- Play 10-inch tablet, 1440×2560: `store-assets/google-play/tablet-10/`
+- Play icon: `store-assets/google-play/icon-512.png`
+- Play feature graphic: `store-assets/google-play/feature-graphic-1024x500.png`
+
+Required store answers:
+
+- Name: Murmurfield
+- Category: Lifestyle
+- Age rating: 4+ / Everyone
+- App Privacy / Data safety: no data collected, no tracking, no ads, no accounts
+- Background audio: explained in the review notes
+- Microphone permission: not requested
+
+## 6. Physical-device QA before Submit for Review
 - [ ] Play a 2–3 layer mix past `24s` and `48s` (foreground and locked) to confirm seamless A/B crossfade looping.
-- [ ] Lock the iPhone and verify Lock Screen / AirPods play/pause controls all layers together and display the active field name.
+- [ ] Lock the phone and verify Lock Screen / headset play/pause controls all layers together and display the active mix name.
 - [ ] Verify playback works with the hardware silent switch enabled.
 - [ ] Enable **Mix with other audio** in Settings and test alongside Music / Podcasts / Audiobooks.
 - [ ] Set a Sleep Timer, lock the screen, and confirm it fades out over 5 seconds and pauses cleanly.
-- [ ] Test **Shuffle**, **Master Volume**, tap-to-swap layer picker, **Save as new**, and **Update saved**.
+- [ ] Test **Shuffle**, **Master Volume**, sound preview, tap-to-swap, **Save as new**, and **Update saved**.
+- [ ] Confirm a first launch stays on Mix, shows the play cue, and can start Night Window with one tap.
