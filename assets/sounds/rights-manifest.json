@@ -85,6 +85,41 @@
       "seed": 614821,
       "algorithm": "rainforest",
       "file": "rainforest.wav"
+    },
+    {
+      "id": "thunderstorm-rain",
+      "label": "Thunderstorm Rain",
+      "seed": 441209,
+      "algorithm": "thunderstormRain",
+      "file": "thunderstorm-rain.wav"
+    },
+    {
+      "id": "forest-stream",
+      "label": "Forest Stream",
+      "seed": 773154,
+      "algorithm": "forestStream",
+      "file": "forest-stream.wav"
+    },
+    {
+      "id": "night-wind",
+      "label": "Night Wind",
+      "seed": 290861,
+      "algorithm": "nightWind",
+      "file": "night-wind.wav"
+    },
+    {
+      "id": "ocean-waves",
+      "label": "Ocean Waves",
+      "seed": 518473,
+      "algorithm": "oceanWaves",
+      "file": "ocean-waves.wav"
+    },
+    {
+      "id": "distant-thunder",
+      "label": "Distant Thunder",
+      "seed": 906337,
+      "algorithm": "distantThunder",
+      "file": "distant-thunder.wav"
     }
   ]
 }

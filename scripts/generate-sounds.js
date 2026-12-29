@@ -19,6 +19,11 @@ const definitions = [
   { id: 'fireplace', seed: 235877, kind: 'fireplace', label: 'Fireplace' },
   { id: 'night-coast', seed: 998269, kind: 'nightCoast', label: 'Night Coast' },
   { id: 'rainforest', seed: 614821, kind: 'rainforest', label: 'Rainforest' },
+  { id: 'thunderstorm-rain', seed: 441209, kind: 'thunderstormRain', label: 'Thunderstorm Rain' },
+  { id: 'forest-stream', seed: 773154, kind: 'forestStream', label: 'Forest Stream' },
+  { id: 'night-wind', seed: 290861, kind: 'nightWind', label: 'Night Wind' },
+  { id: 'ocean-waves', seed: 518473, kind: 'oceanWaves', label: 'Ocean Waves' },
+  { id: 'distant-thunder', seed: 906337, kind: 'distantThunder', label: 'Distant Thunder' },
 ];
 
 function rng(seed) {
@@ -147,6 +152,66 @@ function synthesize(definition) {
         const drift = 0.84 + 0.16 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 24 + 0.45 * Math.sin(t * Math.PI * 2 / 12)));
         out[i] = canopy[i] * 0.55 + breeze[i] * drift * 1.85 + Math.tanh(drips[i]) + moss[i] * 1.4;
       }
+      break;
+    }
+    case 'thunderstormRain': {
+      const rain = highpass(raw, 0.022);
+      const rumbleSrc = lowpass(noise(totalCount, random), 0.0055);
+      let rumbleEnv = 0.16;
+      for (let i = 0; i < totalCount; i++) {
+        if (random() > 0.99935) rumbleEnv = 0.62 + random() * 0.38;
+        rumbleEnv = rumbleEnv * 0.99952 + 0.16 * 0.00048;
+        const drop = random() > 0.987 ? (random() * 2 - 1) * 0.52 : 0;
+        out[i] = rain[i] * 0.4 + Math.tanh(drop) + rumbleSrc[i] * rumbleEnv * 3.4;
+      }
+      out = lowpass(out, 0.34);
+      break;
+    }
+    case 'forestStream': {
+      const flow = lowpass(highpass(raw, 0.038), 0.24);
+      const trickle = highpass(noise(totalCount, random), 0.22);
+      const bed = lowpass(noise(totalCount, random), 0.011);
+      for (let i = 0; i < totalCount; i++) {
+        const t = i / SAMPLE_RATE;
+        const current = 0.76 + 0.24 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 7.2));
+        const bubble = random() > 0.9955 ? (random() * 2 - 1) * 0.2 : 0;
+        out[i] = flow[i] * current * 1.95 + trickle[i] * 0.16 + bed[i] * 1.15 + Math.tanh(bubble);
+      }
+      break;
+    }
+    case 'nightWind': {
+      const body = lowpass(raw, 0.015);
+      const air = highpass(lowpass(noise(totalCount, random), 0.18), 0.07);
+      for (let i = 0; i < totalCount; i++) {
+        const t = i / SAMPLE_RATE;
+        const gust = 0.52 + 0.48 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 8.5) * Math.sin(t * Math.PI * 2 / 14.8));
+        out[i] = body[i] * gust * 2.45 + air[i] * gust * 0.58;
+      }
+      break;
+    }
+    case 'oceanWaves': {
+      const surf = lowpass(raw, 0.028);
+      const foam = highpass(noise(totalCount, random), 0.11);
+      const wash = lowpass(noise(totalCount, random), 0.0075);
+      for (let i = 0; i < totalCount; i++) {
+        const t = i / SAMPLE_RATE;
+        const cycle = 0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 6.4);
+        const crash = Math.pow(cycle, 2.35);
+        out[i] = surf[i] * (0.72 + crash * 2.15) + foam[i] * crash * 0.42 + wash[i] * 1.9;
+      }
+      break;
+    }
+    case 'distantThunder': {
+      const rain = highpass(raw, 0.02);
+      const rumbleSrc = lowpass(noise(totalCount, random), 0.0048);
+      let rumbleEnv = 0.08;
+      for (let i = 0; i < totalCount; i++) {
+        if (random() > 0.99972) rumbleEnv = 0.48 + random() * 0.28;
+        rumbleEnv = rumbleEnv * 0.99962 + 0.08 * 0.00038;
+        const drop = random() > 0.993 ? (random() * 2 - 1) * 0.28 : 0;
+        out[i] = rain[i] * 0.28 + Math.tanh(drop) * 0.7 + rumbleSrc[i] * rumbleEnv * 3.1;
+      }
+      out = lowpass(out, 0.26);
       break;
     }
   }

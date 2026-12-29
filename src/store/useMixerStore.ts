@@ -3,11 +3,14 @@ import { engine } from '@/src/services/audioEngine';
 import { DEFAULT_MIX, PRESETS, SOUND_LAYERS } from '@/src/sounds/registry';
 import type { MixLayer, SoundMix } from '@/src/sounds/types';
 import {
+  DEFAULT_ONBOARDING,
   loadActiveMix,
   loadAppSettings,
+  loadOnboarding,
   loadSavedMixes,
   persistActiveMix,
   persistAppSettings,
+  persistOnboarding,
   persistSavedMixes,
 } from '@/src/mixer/persistence';
 
@@ -21,7 +24,14 @@ interface MixerState {
   mixWithOthers: boolean;
   hydrated: boolean;
   error: string | null;
+  hasPlayed: boolean;
+  mixHintDismissed: boolean;
+  previewSoundId: string | null;
   hydrate: () => void;
+  markPlayed: () => void;
+  dismissMixHint: () => void;
+  startPreview: (soundId: string) => Promise<void>;
+  stopPreview: () => void;
   togglePlay: () => Promise<void>;
   setMasterVolume: (volume: number) => void;
   setMixWithOthers: (enabled: boolean) => Promise<void>;
@@ -42,6 +52,7 @@ interface MixerState {
 
 const cloneLayers = (layers: readonly MixLayer[]) => layers.map(layer => ({ ...layer }));
 const uid = () => `mix-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+const playbackStarted = () => engine.activePlayerCount > 0;
 
 function commitActive(name: string, layers: MixLayer[], activeMixId: string | null) {
   persistActiveMix({ name, layers, activeMixId });
@@ -78,10 +89,13 @@ export const useMixerStore = create<MixerState>((set, get) => ({
   layers: cloneLayers(DEFAULT_MIX.layers),
   savedMixes: [],
   isPlaying: false,
-  masterVolume: 1,
+  masterVolume: 0.72,
   mixWithOthers: false,
   hydrated: false,
   error: null,
+  hasPlayed: false,
+  mixHintDismissed: false,
+  previewSoundId: null,
 
   hydrate: () => {
     if (get().hydrated) return;
@@ -89,6 +103,11 @@ export const useMixerStore = create<MixerState>((set, get) => ({
       const active = loadActiveMix();
       const settings = loadAppSettings();
       const savedMixes = loadSavedMixes();
+      const storedOnboarding = loadOnboarding();
+      const returning = Boolean(active);
+      const onboarding = storedOnboarding ?? (returning
+        ? { hasPlayed: true, mixHintDismissed: true }
+        : DEFAULT_ONBOARDING);
       const layers = cloneLayers(active?.layers ?? DEFAULT_MIX.layers);
       const activeMixId = active?.activeMixId && savedMixes.some(m => m.id === active.activeMixId)
         ? active.activeMixId
@@ -101,18 +120,46 @@ export const useMixerStore = create<MixerState>((set, get) => ({
         savedMixes,
         masterVolume: settings.masterVolume,
         mixWithOthers: settings.mixWithOthers,
+        hasPlayed: onboarding.hasPlayed,
+        mixHintDismissed: onboarding.mixHintDismissed,
         hydrated: true,
       });
       engine.setMasterVolume(settings.masterVolume, layers);
       engine.updateMixTitle(name);
       void engine.setMixWithOthers(settings.mixWithOthers);
+      if (!storedOnboarding) persistOnboarding(onboarding);
     } catch (error) {
       console.warn('[Murmurfield] Local store initialization failed', error);
       set({ hydrated: true, error: 'Saved mixes are temporarily unavailable.' });
     }
   },
 
+  markPlayed: () => {
+    if (get().hasPlayed) return;
+    set({ hasPlayed: true });
+    persistOnboarding({ hasPlayed: true, mixHintDismissed: get().mixHintDismissed });
+  },
+
+  dismissMixHint: () => {
+    if (get().mixHintDismissed) return;
+    set({ mixHintDismissed: true });
+    persistOnboarding({ hasPlayed: get().hasPlayed, mixHintDismissed: true });
+  },
+
+  startPreview: async soundId => {
+    set({ previewSoundId: soundId });
+    await engine.startPreview(soundId);
+    if (engine.currentPreviewSoundId !== soundId) return;
+    set({ previewSoundId: soundId });
+  },
+
+  stopPreview: () => {
+    engine.stopPreview();
+    set({ previewSoundId: null });
+  },
+
   togglePlay: async () => {
+    get().stopPreview();
     const next = !get().isPlaying;
     let layers = get().layers;
 
@@ -131,6 +178,8 @@ export const useMixerStore = create<MixerState>((set, get) => ({
         engine.setFadeScale(0, layers);
         await engine.sync(layers, true, get().name);
         await engine.fadeTo(1, 600, get().layers);
+        if (playbackStarted()) get().markPlayed();
+        else set({ isPlaying: false, error: 'This soundscape could not start. Try another layer.' });
       } catch {
         engine.setFadeScale(1, get().layers);
         set({ isPlaying: false, error: 'This soundscape could not start. Try another layer.' });
@@ -164,6 +213,8 @@ export const useMixerStore = create<MixerState>((set, get) => ({
   },
 
   shuffleMix: async () => {
+    get().stopPreview();
+    get().dismissMixHint();
     const layers = buildRandomLayers();
     const name = 'Drifting Field';
     const wasPlaying = get().isPlaying;
@@ -178,6 +229,8 @@ export const useMixerStore = create<MixerState>((set, get) => ({
         engine.setFadeScale(1, layers);
         await engine.sync(layers, true, name);
       }
+      if (playbackStarted()) get().markPlayed();
+      else set({ isPlaying: false, error: 'This soundscape could not start. Try another layer.' });
     } catch {
       engine.setFadeScale(1, layers);
       set({ isPlaying: false, error: 'This soundscape could not start. Try another layer.' });
@@ -185,6 +238,7 @@ export const useMixerStore = create<MixerState>((set, get) => ({
   },
 
   setLayerEnabled: async (soundId, enabled) => {
+    get().dismissMixHint();
     const layers = get().layers.map(layer => layer.soundId === soundId ? { ...layer, enabled } : layer);
     if (enabled && layers.filter(layer => layer.enabled).length > 4) return;
     const hasEnabled = layers.some(layer => layer.enabled);
@@ -195,6 +249,7 @@ export const useMixerStore = create<MixerState>((set, get) => ({
   },
 
   setLayerVolume: (soundId, volume) => {
+    get().dismissMixHint();
     const layers = get().layers.map(layer => layer.soundId === soundId ? { ...layer, volume } : layer);
     set({ layers });
     commitActive(get().name, layers, get().activeMixId);
@@ -202,6 +257,8 @@ export const useMixerStore = create<MixerState>((set, get) => ({
   },
 
   replaceLayer: async (fromSoundId, toSoundId) => {
+    get().stopPreview();
+    get().dismissMixHint();
     if (get().layers.some(layer => layer.soundId === toSoundId)) return;
     const layers = get().layers.map(layer => layer.soundId === fromSoundId ? { ...layer, soundId: toSoundId } : layer);
     set({ layers });
@@ -210,6 +267,8 @@ export const useMixerStore = create<MixerState>((set, get) => ({
   },
 
   addLayer: async soundId => {
+    get().stopPreview();
+    get().dismissMixHint();
     if (get().layers.length >= 4 || get().layers.some(layer => layer.soundId === soundId) || !SOUND_LAYERS.some(sound => sound.id === soundId)) return;
     const layers = [...get().layers, { soundId, enabled: true, volume: .5 }];
     set({ layers, error: null });
@@ -218,6 +277,7 @@ export const useMixerStore = create<MixerState>((set, get) => ({
   },
 
   removeLayer: async soundId => {
+    get().dismissMixHint();
     const layers = get().layers.filter(layer => layer.soundId !== soundId);
     const hasEnabled = layers.some(layer => layer.enabled);
     const shouldPlay = hasEnabled && get().isPlaying;
@@ -227,6 +287,8 @@ export const useMixerStore = create<MixerState>((set, get) => ({
   },
 
   loadPreset: async presetId => {
+    get().stopPreview();
+    get().dismissMixHint();
     const preset = PRESETS.find(item => item.id === presetId);
     if (!preset) return;
     const layers = cloneLayers(preset.layers);
@@ -242,6 +304,8 @@ export const useMixerStore = create<MixerState>((set, get) => ({
         engine.setFadeScale(1, layers);
         await engine.sync(layers, true, preset.name);
       }
+      if (playbackStarted()) get().markPlayed();
+      else set({ isPlaying: false, error: 'This soundscape could not start. Try another layer.' });
     } catch {
       engine.setFadeScale(1, layers);
       set({ isPlaying: false, error: 'This soundscape could not start. Try another layer.' });
@@ -249,6 +313,8 @@ export const useMixerStore = create<MixerState>((set, get) => ({
   },
 
   loadMix: async mix => {
+    get().stopPreview();
+    get().dismissMixHint();
     const layers = cloneLayers(mix.layers);
     const wasPlaying = get().isPlaying;
     set({ name: mix.name, activeMixId: mix.id, layers, isPlaying: true, error: null });
@@ -262,6 +328,8 @@ export const useMixerStore = create<MixerState>((set, get) => ({
         engine.setFadeScale(1, layers);
         await engine.sync(layers, true, mix.name);
       }
+      if (playbackStarted()) get().markPlayed();
+      else set({ isPlaying: false, error: 'This soundscape could not start. Try another layer.' });
     } catch {
       engine.setFadeScale(1, layers);
       set({ isPlaying: false, error: 'This soundscape could not start. Try another layer.' });
@@ -328,6 +396,7 @@ export const useMixerStore = create<MixerState>((set, get) => ({
   },
 
   fadeOutAndPause: async () => {
+    get().stopPreview();
     const { layers, isPlaying, name } = get();
     if (!isPlaying) return;
     const completed = await engine.fadeTo(0, 5000, layers);
@@ -340,5 +409,6 @@ export const useMixerStore = create<MixerState>((set, get) => ({
 }));
 
 engine.setPlaybackChangeListener(playing => {
+  if (playing) useMixerStore.getState().stopPreview();
   useMixerStore.setState({ isPlaying: playing });
 });

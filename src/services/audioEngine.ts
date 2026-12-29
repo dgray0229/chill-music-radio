@@ -41,6 +41,10 @@ class MurmurfieldAudioEngine {
   private mixTitle = DEFAULT_LOCK_TITLE;
   private scheduler: ReturnType<typeof setInterval> | null = null;
   private onExternalPlaybackChange: ((playing: boolean) => void) | null = null;
+  private previewPlayer: AudioPlayer | null = null;
+  private previewSoundId: string | null = null;
+  private previewDuck = 1;
+  private previewToken = 0;
 
   setPlaybackChangeListener(cb: (playing: boolean) => void) {
     this.onExternalPlaybackChange = cb;
@@ -77,9 +81,13 @@ class MurmurfieldAudioEngine {
   }
 
   private applyDeckVolumes(deck: LayerDeck) {
-    const base = deck.layerVolume * this.masterVolume * this.fadeScale;
+    const base = deck.layerVolume * this.masterVolume * this.fadeScale * this.previewDuck;
     deck.players[0].volume = clamp01(base * deck.deckGains[0]);
     deck.players[1].volume = clamp01(base * deck.deckGains[1]);
+  }
+
+  private applyAllDeckVolumes() {
+    for (const deck of this.decks.values()) this.applyDeckVolumes(deck);
   }
 
   private detachLead() {
@@ -110,6 +118,7 @@ class MurmurfieldAudioEngine {
         if (status.playing !== this.expectedPlaying) {
           this.expectedPlaying = status.playing;
           if (status.playing) {
+            this.stopPreview();
             this.startScheduler();
           } else {
             this.stopScheduler();
@@ -342,6 +351,43 @@ class MurmurfieldAudioEngine {
   setMasterVolume(value: number, layers: MixLayer[]) {
     this.masterVolume = clamp01(value);
     this.applyVolumes(layers);
+    if (this.previewPlayer) this.previewPlayer.volume = clamp01(0.78 * this.masterVolume);
+  }
+
+  async startPreview(soundId: string) {
+    const sound = findSound(soundId);
+    if (!sound) return;
+    const token = ++this.previewToken;
+    await this.configure();
+    if (token !== this.previewToken) return;
+    this.stopPreviewPlayer();
+    this.previewSoundId = soundId;
+    this.previewDuck = this.expectedPlaying ? 0.14 : 1;
+    this.applyAllDeckVolumes();
+    const player = createAudioPlayer(sound.asset, {
+      keepAudioSessionActive: true,
+      updateInterval: 500,
+      allowsExternalPlayback: false,
+    });
+    player.loop = true;
+    player.volume = clamp01(0.78 * this.masterVolume);
+    this.previewPlayer = player;
+    player.play();
+  }
+
+  stopPreview() {
+    this.previewToken++;
+    this.stopPreviewPlayer();
+    this.previewSoundId = null;
+    this.previewDuck = 1;
+    this.applyAllDeckVolumes();
+  }
+
+  private stopPreviewPlayer() {
+    if (!this.previewPlayer) return;
+    this.previewPlayer.pause();
+    this.previewPlayer.remove();
+    this.previewPlayer = null;
   }
 
   setFadeScale(scale: number, layers: MixLayer[]) {
@@ -378,6 +424,7 @@ class MurmurfieldAudioEngine {
 
   async teardown() {
     this.fadeToken++;
+    this.stopPreview();
     this.stopScheduler();
     this.detachLead();
     for (const deck of this.decks.values()) {
@@ -394,6 +441,7 @@ class MurmurfieldAudioEngine {
   }
 
   get activePlayerCount() { return this.decks.size; }
+  get currentPreviewSoundId() { return this.previewSoundId; }
 }
 
 export const engine = new MurmurfieldAudioEngine();
